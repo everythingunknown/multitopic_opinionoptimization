@@ -1,0 +1,17 @@
+Julia 1.11.5, aarch64, Apple M4 Max
+One measured run per configuration. Julia threads 10, BLAS threads 1.
+Sampling runs use up to 10 workers. Reference and Iterative have single-threaded linear solves.
+C = [0.6 -0.4; -0.3 0.7], p = 1, q = 2, budget = 100.0; q-opinions are uniform on [-1,1].
+Forest budgets (100, 500, 2000); RandomWalk nominal budgets (200000, 2000000, 20000000).
+RandomWalk uses prefix s=8, T=ceil(nominal_samples * survival) when survival > 0.
+Reference and Iterative use the matrix-free original system, BiCGSTAB then Jacobi if needed.
+The original residual/n is checked against 1.0e-13 (reference for p and q) and 1.0e-10 (Iterative).
+End-to-end time includes operator or sampler setup, weight computation and budget allocation.
+Excludes input loading, compilation warm-up, pre-run GC, and evaluation against the reference.
+Gain is the signed target reference weight vector dotted with the returned allocation.
+The reference allocation maximizes that reference objective. Its true gain error is at most budget times reference_residual_over_n in exact arithmetic.
+q_equilibrium_change is the effect on topic q's average equilibrium opinion for the same allocation.
+q_innate_mean_change is the average innate intervention on q; positive indicates an increase.
+Opinion seed is 202612031 + graph index. Sampling seed is 202612032 + 100000 * graph index + 1000 * configuration index.
+Names, graph indices, and expected raw input sizes are in allocation.jl.
+Self-loops are removed. Zero-out-degree vertices absorb immediately without artificial self-loops.

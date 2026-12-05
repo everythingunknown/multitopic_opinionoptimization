@@ -1,0 +1,13 @@
+Julia 1.11.5, aarch64, Apple M4 Max
+Julia threads 1, BLAS threads 1, trial rotations 3
+C = [0.6 -0.4; -0.3 0.7], p = 1, q = 2, zero initial vector, iteration cap 5000
+Common acceptance criterion norm(v - B*y, 1)/n <= 1.0e-10
+A separate Jacobi reference per graph satisfies residual/n <= 1.0e-13
+Total time includes system setup, solve, final residual check, and weight extraction.
+Input loading, reference construction, and shared downstream budget sorting are excluded.
+Table data use median total times and maximum observed infinity-norm weight difference from the reference.
+Epinions https://snap.stanford.edu/data/soc-Epinions1.html, raw nodes 75879, raw edges 508837, retained edges 508837, SHA-256 69a2dab71fa5e3a0715487599fc16ca17ddc847379325a6c765bbad6e3e36938
+Stanford https://snap.stanford.edu/data/web-Stanford.html, raw nodes 281903, raw edges 2312497, retained edges 2312497, SHA-256 49bfc0e366c3028dbd84e8557b09287cbd61051bde29d160c277688c727cb679
+Twitter https://konect.unamur.be/networks/munmun_twitter_social/, raw nodes 465017, raw edges 834797, retained edges 834797, SHA-256 58404f3e1b6de3b7beb22462a5944973ac782273692aa4f14a17777abcb95e70
+Pokec https://snap.stanford.edu/data/soc-pokec.html, raw nodes 1632803, raw edges 30622564, retained edges 30622564, SHA-256 1a23e0ec8a4e497752125f6b3f01696fea7fcdb696fa61d1e822faf4d0d69b14
+cit-Patents https://snap.stanford.edu/data/cit-Patents.html, raw nodes 3774768, raw edges 16518948, retained edges 16518947, SHA-256 9d05955aa997fbc84953c9eb7786675af80336a356404e75dc18aaa90d3553b0

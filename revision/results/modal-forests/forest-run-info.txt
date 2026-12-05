@@ -1,0 +1,12 @@
+Julia 1.11.5, aarch64, Apple M4 Max
+Julia threads 10, BLAS threads 1
+C = [0.6 -0.4; -0.3 0.7], p = 1, q = 2, allocation budget = 100.0
+Trials: 3; 2000 forests per trial (per mode for Separate and Shared).
+End-to-end time includes graph/alias setup, sampling, aggregation, and budget allocation.
+Input loading, opinion generation, and reference computation are excluded.
+Signed uses the revised signed Wilson sampler; Separate draws modes independently.
+Shared draws both modes from one marked Wilson cycle-popping process.
+The reference uses matrix-free Jacobi with verified residual/n <= 1.0e-13.
+Graph order and seeds are fixed: opinion seed 202612031 + graph index; sampling seed 202612032 + 100000 * graph index + 10000 * trial.
+Epinions: soc-Epinions1.txt.gz, 75879 vertices and 508837 raw edges
+Stanford: web-Stanford.txt.gz, 281903 vertices and 2312497 raw edges

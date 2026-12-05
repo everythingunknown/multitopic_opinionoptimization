@@ -1,0 +1,4 @@
+Julia 1.11.5, one timed run per graph, k and method.
+Nested Gaussian topic matrices with seed 202612031.
+Forest uses 500 samples, RandomWalk uses 20000000 nominal walks and prefix 8, Iterative uses tolerance 1.0e-10.
+Timing includes setup, estimation and allocation.

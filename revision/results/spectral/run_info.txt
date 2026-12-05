@@ -1,0 +1,17 @@
+Julia 1.11.5, aarch64, Apple M4 Max
+Julia threads 1, BLAS threads 1, alternating paired trials per graph: 5
+C = [0.6 -0.4; -0.3 0.7], p = 1, q = 2, zero initial iterate, iteration cap 5000
+Shared original-system criterion: norm(v - B*y, 1)/n <= 1.0e-10
+Same BiCGSTAB implementation for both routes. Spectral runs solve λ=0.3 then λ=1, sharing G.
+Modal right-hand sides are all ones. The common per-mode l1 threshold is 7/15 of the original threshold.
+Times include setup, solve, reconstruction when applicable, verification and extraction.
+Input loading, GC before each trial, paired gap calculation and budget allocation are excluded.
+A direct operator application counts as two network SpMV equivalents, even if performed as one SpMM.
+Weights are checked pairwise using the sum of the two residual certificates.
+Gnutella08: n=6301, raw m=20777, loopless m=20777, input SHA-256 cb3019062be21e55b03f19a73e88edf34693bafb68ae581621cc7a037fa604a9
+Google: n=23628, raw m=39242, loopless m=39242, input SHA-256 1b1e0b07db4feb3c113458ebdd833cce361aa9f42e36837250d3c7c6d2b101aa
+Epinions: n=75879, raw m=508837, loopless m=508837, input SHA-256 69a2dab71fa5e3a0715487599fc16ca17ddc847379325a6c765bbad6e3e36938
+Stanford: n=281903, raw m=2312497, loopless m=2312497, input SHA-256 49bfc0e366c3028dbd84e8557b09287cbd61051bde29d160c277688c727cb679
+Twitter: n=465017, raw m=834797, loopless m=834797, input SHA-256 58404f3e1b6de3b7beb22462a5944973ac782273692aa4f14a17777abcb95e70
+Pokec: n=1632803, raw m=30622564, loopless m=30622564, input SHA-256 1a23e0ec8a4e497752125f6b3f01696fea7fcdb696fa61d1e822faf4d0d69b14
+cit-Patents: n=3774768, raw m=16518948, loopless m=16518947, input SHA-256 9d05955aa997fbc84953c9eb7786675af80336a356404e75dc18aaa90d3553b0

@@ -1,0 +1,2 @@
+network	solver	status	phase	mode	budget_s	elapsed_s	exact_timed_result_s	peak_physical_footprint_gib
+Pokec	KLU shifted	budget_exhausted	numeric	1.0	3600.0	3600.0100329943816	NA	30.261835426092148

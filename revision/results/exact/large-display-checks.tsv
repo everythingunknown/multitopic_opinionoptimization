@@ -1,0 +1,13 @@
+network	method	table_scaled_relative_loss	lower_bound	upper_bound	result
+Epinions	Forest	48.38	48.3781075772	48.3781075844	display stable
+Epinions	RandomWalk	0.02057	0.0205737449029	0.0205737522567	display stable
+Epinions	Iterative	0	0	3.68871599932e-09	loss negligible
+Stanford	Forest	2.802	2.80180949201	2.8018094969	display stable
+Stanford	RandomWalk	2.562e-05	2.5619460442e-05	2.56243610774e-05	display stable
+Stanford	Iterative	0	0	2.48912002121e-09	loss negligible
+Twitter	Forest	2.381	2.381034685	2.38103482362	display stable
+Twitter	RandomWalk	0	0	6.9098948785e-08	loss negligible
+Twitter	Iterative	0	0	6.9098948785e-08	loss negligible
+cit-Patents	Forest	0.2888	0.28876992664	0.288769935034	display stable
+cit-Patents	RandomWalk	0.005808	0.00580794932736	0.00580795772198	display stable
+cit-Patents	Iterative	0	0	4.31166213843e-09	loss negligible

@@ -1,0 +1,4 @@
+Julia 1.11.5, threads 10, BLAS threads 1, 3 rotated trials.
+Base walks 20000000, prefix 8, reference residual/n <= 1.0e-13.
+Fixed/Negative/Complex hold k=2, Gaussian uses k=8. Negative and Complex describe eigenvalues.
+Timing includes sampler setup, prefix, estimation and allocation.

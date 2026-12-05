@@ -1,0 +1,130 @@
+% Standalone figure. XeLaTeX uses Times New Roman when installed.
+% Compile with: latexmk -xelatex runtime-by-k.tex
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{newtxtext,newtxmath}
+\else
+  \usepackage{fontspec}
+  \usepackage{unicode-math}
+  \IfFontExistsTF{Times New Roman}
+    {\setmainfont{Times New Roman}}
+    {\setmainfont{texgyretermes-regular.otf}[
+       BoldFont=texgyretermes-bold.otf,
+       ItalicFont=texgyretermes-italic.otf,
+       BoldItalicFont=texgyretermes-bolditalic.otf]}
+  \setmathfont{texgyretermes-math.otf}
+\fi
+\usepackage{pgfplots}
+\usetikzlibrary{calc}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{forestcolor}{HTML}{BF4B18}
+\definecolor{walkcolor}{HTML}{006EAA}
+\definecolor{iterativecolor}{HTML}{007C60}
+\definecolor{axiscolor}{HTML}{65717D}
+\definecolor{textcolor}{HTML}{202934}
+
+\pgfplotsset{
+  forestcurve/.style={
+    forestcolor, solid, line width=0.65pt, mark=square*,
+    mark size=1.15pt, mark options={solid}
+  },
+  walkcurve/.style={
+    walkcolor, dash pattern=on 3pt off 1.6pt, line width=0.65pt,
+    mark=*, mark size=1.15pt, mark options={solid}
+  },
+  iterativecurve/.style={
+    iterativecolor, dash pattern=on 3.2pt off 1.45pt on 0.8pt off 1.45pt,
+    line width=0.65pt, mark=triangle*, mark size=2.15pt, mark options={solid}
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 2, horizontal sep=1cm, vertical sep=0.87cm},
+  scale only axis,
+  width=3.52cm,
+  height=1.73cm,
+  axis lines*=left,
+  axis line style={axiscolor, line width=0.5pt},
+  tick style={axiscolor, line width=0.5pt},
+  tick align=outside,
+  major tick length=2pt,
+  ticklabel style={font=\fontsize{6.5pt}{7.3pt}\selectfont, text=textcolor, inner sep=1.3pt},
+  grid=none,
+  minor tick num=0,
+  xmin=1.65,
+  xmax=10.35,
+  xtick={2,4,6,8,10},
+  ymode=log,
+  log basis y=10,
+  log ticks with fixed point,
+  scaled ticks=false,
+]
+% BEGIN MEASURED DATA
+% (a) Stanford
+\nextgroupplot[
+  ymin=0.115711155, ymax=3.42125078, ytick={0.2,0.5,1,2},
+  yticklabels={0.2,0.5,1,2},
+  legend to name=runtimelegend, legend columns=3, legend cell align=left,
+  legend style={draw=none, fill=none, font=\fontsize{6.5pt}{7.3pt}\selectfont, nodes={text=textcolor},
+                /tikz/every even column/.append style={column sep=5pt}},
+]
+\addplot[forestcurve] coordinates {(2,0.967778375) (4,1.521178834) (6,1.763374875) (8,1.896856083) (10,2.737000625)};
+\addlegendentry{Forest}
+\addplot[walkcurve] coordinates {(2,0.240656541) (4,0.235526416) (6,0.218549417) (8,0.229369667) (10,0.22082625)};
+\addlegendentry{RandomWalk}
+\addplot[iterativecurve] coordinates {(2,0.179352291) (4,0.4722) (6,0.616072041) (8,0.716132875) (10,0.913004625)};
+\addlegendentry{Iterative (BiCGSTAB)}
+
+% (b) Twitter
+\nextgroupplot[
+  ymin=0.0195334677, ymax=0.245495156, ytick={0.02,0.05,0.1,0.2},
+  yticklabels={0.02,0.05,0.1,0.2},
+]
+\addplot[forestcurve] coordinates {(2,0.048804) (4,0.059829958) (6,0.074020417) (8,0.085354709) (10,0.090232541)};
+\addplot[walkcurve] coordinates {(2,0.034569167) (4,0.030276875) (6,0.031464167) (8,0.032736625) (10,0.0309175)};
+\addplot[iterativecurve] coordinates {(2,0.052836792) (4,0.102154875) (6,0.101966666) (8,0.1419845) (10,0.196396125)};
+
+% (c) Pokec
+\nextgroupplot[
+  ymin=1.22978726, ymax=50.6667696, ytick={2,5,10,20,50},
+  yticklabels={2,5,10,20,50},
+]
+\addplot[forestcurve] coordinates {(2,15.04656879) (4,25.01475842) (6,31.55479925) (8,35.64597596) (10,40.53341571)};
+\addplot[walkcurve] coordinates {(2,2.718039625) (4,2.749001834) (6,2.722256792) (8,2.718555167) (10,2.695111916)};
+\addplot[iterativecurve] coordinates {(2,1.90617025) (4,5.318537292) (6,6.747254833) (8,7.562666458) (10,9.691502042)};
+
+% (d) cit-Patents
+\nextgroupplot[
+  ymin=0.430328495, ymax=27.1077134, ytick={0.5,2,10},
+  yticklabels={0.5,2,10},
+]
+\addplot[forestcurve] coordinates {(2,11.63115679) (4,18.34009446) (6,19.85168725) (8,20.66921779) (10,21.68617075)};
+\addplot[walkcurve] coordinates {(2,0.707226458) (4,0.667009167) (6,0.689674916) (8,0.671631542) (10,0.732095084)};
+\addplot[iterativecurve] coordinates {(2,1.687327208) (4,3.219654708) (6,4.099113917) (8,5.396229709) (10,6.65441975)};
+% END MEASURED DATA
+\end{groupplot}
+
+\tikzset{panel title/.style={anchor=south west, inner sep=0pt,
+                             text=textcolor, font=\fontsize{7.3pt}{8.2pt}\selectfont\bfseries}}
+\node[panel title] at ([yshift=3.5pt]group c1r1.north west) {(a) Stanford};
+\node[panel title] at ([yshift=3.5pt]group c2r1.north west) {(b) Twitter};
+\node[panel title] at ([yshift=3.5pt]group c1r2.north west) {(c) Pokec};
+\node[panel title] at ([yshift=3.5pt]group c2r2.north west) {(d) cit-Patents};
+
+\node[inner sep=0pt, anchor=south, text=textcolor] at
+  ($(group c1r1.north west)!0.5!(group c2r1.north east)+(0,16.5pt)$)
+  {\pgfplotslegendfromname{runtimelegend}};
+\node[inner sep=0pt, anchor=north, text=textcolor, font=\fontsize{7.2pt}{8.2pt}\selectfont] at
+  ($(group c1r2.south west)!0.5!(group c2r2.south east)+(0,-12pt)$)
+  {Number of topics ($k$)};
+\node[rotate=90, inner sep=0pt, text=textcolor, font=\fontsize{7.2pt}{8.2pt}\selectfont] at
+  ($(group c1r1.west)!0.5!(group c1r2.west)+(-20pt,0)$)
+  {Runtime (s, log scale)};
+\end{tikzpicture}
+\end{document}
