@@ -12,4 +12,4 @@ C = random_topics()[2]
 weights, bound, _, _ = iterative_weights(A, C, ETA)
 @assert length(weights) == size(A, 1)
 @assert bound <= ETA
-println("Paired Jacobi, six iterative solvers, both samplers, and the certified hybrid passed.")
+println("Paired Jacobi, six iterative solvers, both samplers, and the fixed-tolerance hybrid passed.")

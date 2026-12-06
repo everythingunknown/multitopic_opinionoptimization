@@ -1,4 +1,5 @@
-Julia 1.11.5, one timed run per graph, k and method.
-Nested Gaussian topic matrices with seed 202612031.
-Forest uses 500 samples, RandomWalk uses 20000000 nominal walks and prefix 8, Iterative uses tolerance 1.0e-10.
-Timing includes setup, estimation and allocation.
+Julia 1.11.5 on an Apple M4 Max with 36 GB of main memory.
+One timed run per graph, topic count and method. The nested Gaussian topic matrices use seed 202612031 and absolute row normalization. The topic matrices and the Forest and RandomWalk measurements are from the original topic-count sweep.
+Forest uses 500 samples. RandomWalk uses 20000000 nominal walks and an eight-step deterministic prefix. The samplers use 10 Julia threads and Iterative uses one. BLAS uses one thread.
+Iterative uses both stopping tests with weight tolerance 1.0e-10 and a limit of 5000 BiCGSTAB steps. The original-system residual is enclosed for the exact row normalization of the generated Float64 Gaussian entries.
+Of the 20 Iterative runs, 17 obtained an exact allocation certificate and three met the weight tolerance. Timing includes setup, estimation and allocation, with certificate checks included in Iterative.

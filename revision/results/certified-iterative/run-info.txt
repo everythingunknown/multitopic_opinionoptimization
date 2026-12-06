@@ -1,0 +1,7 @@
+Table 1 Iterative measurements.
+Julia 1.11.5 on an Apple M4 Max. Julia threads 1, BLAS threads 1.
+The Table 1 topic matrix, intervention budget 100 and opinion instances match the corresponding reference and sampling measurements.
+Both stopping tests are checked after each completed BiCGSTAB step. The tolerance is 1.0e-10 and the iteration limit is 5000.
+The timing includes system setup, the solve, residual and allocation certification, and budget allocation. It excludes data loading, warm-up and pre-run GC.
+residual_over_n is the observed normalized residual, and certified_error_bound encloses the weight error including floating-point rounding.
+All ten runs returned a certified optimal allocation spending the full intervention budget of 100.

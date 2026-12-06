@@ -1,4 +1,6 @@
-include(joinpath(@__DIR__, "..", "walks", "common_walks.jl"))
+# julia --startup-file=no --history-file=no -t 1 benchmark.jl DATA_DIR OUTPUT_DIR iterative
+# julia --startup-file=no --history-file=no -t 10 benchmark.jl DATA_DIR OUTPUT_DIR sampling
+include("certified_iterative.jl")
 
 const SWEEP_NETWORKS = [
     ("Stanford", "web-Stanford.txt.gz", 281_903, 2_312_497),
@@ -8,35 +10,16 @@ const SWEEP_NETWORKS = [
 ]
 const SWEEP_FORESTS = 500
 
-function run_sweep(data_dir, output_dir, phase)
-    threads = phase == "iterative" ? 1 : phase == "sampling" ? 10 : error("Invalid phase")
+function run_sampling_sweep(data_dir, output_dir)
+    threads = 10
     Threads.nthreads() == threads || error("Use $threads Julia threads")
     BLAS.set_num_threads(1)
     matrices = random_topics()
     warm = synthetic_graph(40, 4)
-    if phase == "sampling"
-        timed_weights("Forest", warm, matrices[2], zeros(40), 20, 919)
-        measure_common_walk(:ReducedTail, warm, matrices[2], zeros(40), 200, 919)
-    else
-        timed_weights("Iterative", warm, matrices[2], zeros(40), 0, 919)
-    end
+    timed_weights("Forest", warm, matrices[2], zeros(40), 20, 919)
+    measure_common_walk(:ReducedTail, warm, matrices[2], zeros(40), 200, 919)
     mkpath(output_dir)
-    if phase == "iterative"
-        open(joinpath(output_dir, "topic-matrices.tsv"), "w") do io
-            printrow(io, ("k", "row", "column", "value"))
-            for k in TOPICS, j in 1:k, i in 1:k
-                printrow(io, (k, i, j, matrices[k][i,j]))
-            end
-        end
-        open(joinpath(output_dir, "run-info.txt"), "w") do io
-            println(io, "Julia ", VERSION, ", one timed run per graph, k and method.")
-            println(io, "Nested Gaussian topic matrices with seed ", C_SEED, ".")
-            println(io, "Forest uses ", SWEEP_FORESTS, " samples, RandomWalk uses ", WALKS,
-                    " nominal walks and prefix ", PREFIX_LENGTH, ", Iterative uses tolerance ", ETA, ".")
-            println(io, "Timing includes setup, estimation and allocation.")
-        end
-    end
-    open(joinpath(output_dir, "$phase.tsv"), "w") do raw
+    open(joinpath(output_dir, "sampling.tsv"), "w") do raw
         printrow(raw, ("graph", "n", "m", "k", "method", "seconds", "nominal_samples",
                        "actual_samples", "residual_over_n", "threads"))
         for (index, (graph, filename, n, input_edges)) in enumerate(SWEEP_NETWORKS)
@@ -45,21 +28,15 @@ function run_sweep(data_dir, output_dir, phase)
             for k in TOPICS
                 C = matrices[k]
                 seed = SAMPLE_SEED + 1000index + 10k
-                println("Timing ", graph, " k=", k, " ", phase)
+                println("Timing ", graph, " k=", k, " sampling")
                 flush(stdout)
-                if phase == "iterative"
-                    _, seconds, residual, _, _ = timed_weights("Iterative", A, C, opinions, 0, seed)
-                    @assert residual <= ETA
-                    printrow(raw, (graph, n, nnz(A), k, "Iterative", seconds, 0, 0, residual, threads))
-                else
-                    _, seconds, _, _, _ = timed_weights("Forest", A, C, opinions, SWEEP_FORESTS, seed)
-                    printrow(raw, (graph, n, nnz(A), k, "Forest", seconds, SWEEP_FORESTS,
-                                   SWEEP_FORESTS, "NA", threads))
-                    flush(raw)
-                    run = measure_common_walk(:ReducedTail, A, C, opinions, WALKS, seed + 1)
-                    printrow(raw, (graph, n, nnz(A), k, "RandomWalk", run.elapsed, WALKS, run.walks,
-                                   "NA", threads))
-                end
+                _, seconds, _, _, _ = timed_weights("Forest", A, C, opinions, SWEEP_FORESTS, seed)
+                printrow(raw, (graph, n, nnz(A), k, "Forest", seconds, SWEEP_FORESTS,
+                               SWEEP_FORESTS, "NA", threads))
+                flush(raw)
+                run = measure_common_walk(:ReducedTail, A, C, opinions, WALKS, seed + 1)
+                printrow(raw, (graph, n, nnz(A), k, "RandomWalk", run.elapsed, WALKS, run.walks,
+                               "NA", threads))
                 flush(raw)
             end
             GC.gc()
@@ -67,6 +44,13 @@ function run_sweep(data_dir, output_dir, phase)
     end
 end
 
+function run_sweep(data_dir, output_dir, phase)
+    phase == "iterative" && return run_certified_topic_sweep(data_dir, output_dir)
+    phase == "sampling" && return run_sampling_sweep(data_dir, output_dir)
+    throw(ArgumentError("Invalid phase $phase"))
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
+    length(ARGS) == 3 || error("Usage: benchmark.jl DATA_DIR OUTPUT_DIR iterative|sampling")
     run_sweep(ARGS...)
 end

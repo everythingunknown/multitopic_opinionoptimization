@@ -29,20 +29,25 @@ Write new results to `runs/`. The matching files in [`results/`](results/) recor
 | Manuscript item | Recorded results |
 | --- | --- |
 | Tables 1 and 2, allocation loss and sampling budgets | [`results/allocation/summary.tsv`](results/allocation/summary.tsv) |
+| Table 1, Iterative runtimes and stopping criteria | [`results/certified-iterative/results.tsv`](results/certified-iterative/results.tsv) |
 | Table 1, sparse direct solver times and cross-check | [Exact benchmark instructions](benchmarks/exact/README.md) |
 | Table 3, iterative solvers at a common tolerance | [`results/solvers/paper-networks-results.tsv`](results/solvers/paper-networks-results.tsv) |
 | Figure 2, running time as the number of topics grows | [`results/topic-scaling/`](results/topic-scaling/) |
 | Section 9, effect of the topic matrix on random-walk sampling | [`results/walks/`](results/walks/) |
 
 ```sh
+mkdir -p runs
 julia --startup-file=no --history-file=no -t 10 benchmarks/allocation/benchmark.jl "$compj_data" runs/allocation
+julia --startup-file=no --history-file=no -t 1 benchmarks/certified-iterative/benchmark.jl "$compj_data" > runs/certified-iterative.tsv
 julia --startup-file=no --history-file=no -t 1 benchmarks/solvers/paper_networks.jl "$compj_data" 3 runs/solvers
 julia --startup-file=no --history-file=no -t 1 benchmarks/topic-scaling/benchmark.jl "$compj_data" runs/topic-scaling iterative
 julia --startup-file=no --history-file=no -t 10 benchmarks/topic-scaling/benchmark.jl "$compj_data" runs/topic-scaling sampling
 julia --startup-file=no --history-file=no -t 10 benchmarks/walks/benchmark.jl "$compj_data" runs/walks 3 20000000
 ```
 
-For Table 1, use the rows with 2,000 forests and 20 million nominal walks, and the `Iterative` row. The displayed relative-loss column uses `1000 * relative_loss`. Table 2 uses the sampling rows at all three budgets and the `weight_gap_inf` column. Table 3 reports median total runtime and the maximum observed weight gap at the common stopping tolerance. The topic matrix comparison uses the `ReducedTail` rows for the `Fixed` and `Complex` cases.
+For Table 1, use the sampling rows with 2,000 forests and 20 million nominal walks. The displayed relative-loss column uses `1000 * relative_loss`. Table 2 uses the sampling rows at all three budgets and the `weight_gap_inf` column. Table 3 reports median total runtime and the maximum observed weight gap at the common stopping tolerance. The topic matrix comparison uses the `ReducedTail` rows for the `Fixed` and `Complex` cases.
+
+The Iterative runs in Table 1 and Figure 2 check for a certified optimal allocation and a weight error at most `1e-10` after each BiCGSTAB step, up to 5,000 steps. The logs record the stop, the residual bound, and the budget spent. The Table 1 verifier uses the exact decimal coefficients of the default two-topic matrix. The topic-count verifier encloses coefficients from the exact row normalization of the archived Gaussian draws. Both use unit-weight graph inputs.
 
 To regenerate Figure 2 from the recorded times, run the following. Substitute `runs/topic-scaling` for fresh measurements.
 

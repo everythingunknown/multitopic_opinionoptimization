@@ -54,6 +54,8 @@ Apple M4 Max with 36 GB of main memory, using Julia 1.11.5. They contain:
   Pokec entry used in Table 1.
 - `small-rescoring.tsv` — direct and iterative scores for the same rerun
   allocations on the five smaller graphs, from the seeded `--rescore` runs.
+  The fixed-tolerance Iterative rows are diagnostic. Table 1 uses the separate
+  [certified Iterative runs](../../results/certified-iterative/results.tsv).
 - `large-reference.tsv` — direct and iterative reference optima and direct
   intervention-topic diagnostics for the four larger completed cases.
 - `large-display-checks.tsv` — conservative intervals for the exact-weight

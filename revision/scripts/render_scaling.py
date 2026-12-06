@@ -16,6 +16,11 @@ def read_times(result_dir):
     for phase in ("iterative", "sampling"):
         with (result_dir / f"{phase}.tsv").open() as source:
             for row in csv.DictReader(source, delimiter="\t"):
+                if phase == "iterative" and (
+                    row["method"] != "Iterative"
+                    or row.get("status") not in {"certified_optimal", "tolerance_met"}
+                ):
+                    raise ValueError(f"Unsuccessful or legacy iterative run: {row}")
                 key = (row["graph"], row["method"], int(row["k"]))
                 seconds = float(row["seconds"])
                 if key in times or not math.isfinite(seconds) or seconds <= 0:

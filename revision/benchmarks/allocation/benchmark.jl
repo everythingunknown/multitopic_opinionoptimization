@@ -16,11 +16,14 @@ const ALLOCATION_DATASETS = [
 ]
 const ALLOCATION_FOREST_BUDGETS = (100, 500, 2_000)
 const ALLOCATION_WALK_BUDGETS = (200_000, 2_000_000, 20_000_000)
+# Slot 2 preserves the historical sampling seeds and sparse-direct rescoring.
 const ALLOCATION_CONFIGS = [
     ("Reference", 0), ("Iterative", 0),
     [("Forest", samples) for samples in ALLOCATION_FOREST_BUDGETS]...,
     [("RandomWalk", samples) for samples in ALLOCATION_WALK_BUDGETS]...,
 ]
+const SAMPLING_RUNS = [(i, method, samples)
+    for (i, (method, samples)) in enumerate(ALLOCATION_CONFIGS) if method != "Iterative"]
 const ALLOCATION_COLUMNS = (
     "graph", "n", "raw_m", "m", "method", "nominal_samples", "actual_samples", "survival", "time_s",
     "weight_gap_inf", "squared_weight_gap", "residual_over_n", "reference_residual_over_n",
@@ -107,12 +110,12 @@ function check_allocation()
         @assert norm(run.weights - exact, Inf) <= REFERENCE_ETA
         @assert run.residual <= REFERENCE_ETA
     end
-    for (method, count) in (("Iterative", 0), ("Forest", 30), ("RandomWalk", 30))
+    for (method, count) in (("Forest", 30), ("RandomWalk", 30))
         run = measure_allocation(method, A, C, opinions, count, 617)
         stats = allocation_metrics(run, target, intervention)
         @assert abs(stats.q_equilibrium_change - dot(intervention.weights, run.allocation)) < 1e-15
     end
-    println("Allocation checks passed: both certified references, all three methods, signed gain and side effect.")
+    println("Allocation checks passed: both reference solves, both sampling methods, signed gain and side effect.")
 end
 
 function completed_allocations(path)
@@ -135,19 +138,20 @@ function write_allocation_info(outdir, C)
     open(path, "w") do out
         println(out, "Julia ", VERSION, ", ", Sys.ARCH, ", ", first(Sys.cpu_info()).model)
         println(out, "One measured run per configuration. Julia threads ", Threads.nthreads(), ", BLAS threads ", BLAS.get_num_threads(), ".")
-        println(out, "Sampling runs use up to 10 workers. Reference and Iterative have single-threaded linear solves.")
+        println(out, "Sampling runs use up to 10 workers. Reference solves use one thread.")
         println(out, "C = ", C, ", p = 1, q = 2, budget = ", BUDGET, "; q-opinions are uniform on [-1,1].")
         println(out, "Forest budgets ", ALLOCATION_FOREST_BUDGETS, "; RandomWalk nominal budgets ", ALLOCATION_WALK_BUDGETS, ".")
         println(out, "RandomWalk uses prefix s=", PREFIX_LENGTH, ", T=ceil(nominal_samples * survival) when survival > 0.")
-        println(out, "Reference and Iterative use the matrix-free original system, BiCGSTAB then Jacobi if needed.")
-        println(out, "The original residual/n is checked against ", REFERENCE_ETA, " (reference for p and q) and ", ETA, " (Iterative).")
+        println(out, "Reference solves use matrix-free BiCGSTAB with Jacobi as a fallback.")
+        println(out, "The original residual/n is checked against ", REFERENCE_ETA, " for both reference topics.")
+        println(out, "For Table 1, use the Iterative results in results/certified-iterative/results.tsv and the direct-solver results in results/exact/summary.tsv.")
         println(out, "End-to-end time includes operator or sampler setup, weight computation and budget allocation.")
         println(out, "Excludes input loading, compilation warm-up, pre-run GC, and evaluation against the reference.")
         println(out, "Gain is the signed target reference weight vector dotted with the returned allocation.")
         println(out, "The reference allocation maximizes that reference objective. Its true gain error is at most budget times reference_residual_over_n in exact arithmetic.")
         println(out, "q_equilibrium_change is the effect on topic q's average equilibrium opinion for the same allocation.")
         println(out, "q_innate_mean_change is the average innate intervention on q; positive indicates an increase.")
-        println(out, "Opinion seed is ", C_SEED, " + graph index. Sampling seed is ", SAMPLE_SEED, " + 100000 * graph index + 1000 * configuration index.")
+        println(out, "Opinion seed is ", C_SEED, " + graph index. Sampling seed is ", SAMPLE_SEED, " + 100000 * graph index + 1000 * configuration index in ALLOCATION_CONFIGS.")
         println(out, "Names, graph indices, and expected raw input sizes are in benchmarks/allocation/benchmark.jl.")
         println(out, "Self-loops are removed. Zero-out-degree vertices absorb immediately without artificial self-loops.")
     end
@@ -183,7 +187,7 @@ function run_allocations(data_dir, output_dir, labels)
             graph_header && printrow(graphs, ("graph", "file", "input_sha256", "n", "raw_m", "m", "sinks"))
             for (index, (label, file, n, raw_m)) in enumerate(ALLOCATION_DATASETS)
                 label in labels || continue
-                any(config -> !((label, config...) in done), ALLOCATION_CONFIGS) || continue
+                any(!((label, method, samples) in done) for (_, method, samples) in SAMPLING_RUNS) || continue
                 input = joinpath(data_dir, file)
                 println("Loading ", label)
                 flush(stdout)
@@ -199,7 +203,7 @@ function run_allocations(data_dir, output_dir, labels)
                 target = measure_allocation("Reference", A, C, opinions, 0, 0)
                 intervention = allocation_weights(A, C, 2, 2, REFERENCE_ETA)
                 @assert max(target.residual, intervention.residual) <= REFERENCE_ETA
-                for (config_index, (method, nominal)) in enumerate(ALLOCATION_CONFIGS)
+                for (config_index, method, nominal) in SAMPLING_RUNS
                     (label, method, nominal) in done && continue
                     seed = SAMPLE_SEED + 100_000 * index + 1_000 * config_index
                     if method == "Forest" || method == "RandomWalk"
@@ -212,7 +216,7 @@ function run_allocations(data_dir, output_dir, labels)
                         stats.weight_gap_inf, stats.squared_weight_gap, run.residual, target.residual, intervention.residual,
                         run.iterations, run.sweeps, stats.optimum, stats.signed_gain, stats.loss, stats.relative_loss,
                         stats.q_equilibrium_change, stats.q_innate_mean_change, run.spent,
-                        method == "Reference" || method == "Iterative" ? "NA" : seed))
+                        method == "Reference" ? "NA" : seed))
                     flush(out)
                     @printf("%s %s %d: %.3f s, max weight gap %.4g, signed gain %.4g\n",
                         label, method, nominal, run.seconds, stats.weight_gap_inf, stats.signed_gain)
