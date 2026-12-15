@@ -37,7 +37,7 @@ function fit_anderson_coefficients!(coefficients, factor_workspace, gram,
         for i in 1:j
             normal_matrix[i, j] = gram[i, j]
         end
-        # History columns have unit norm, so this ridge is scale-independent.
+
         normal_matrix[j, j] += 1e-10
     end
     factor = cholesky!(Symmetric(normal_matrix, :U); check=false)
@@ -91,7 +91,7 @@ function anderson_solve(sys, stop; depth::Int=5, maxiter::Int=5000)
         if count > 0
             if fit_anderson_coefficients!(coefficients, factor_workspace, gram,
                                            residual_deltas, residual, count)
-                # Type II: g(y) - (Δy + Δf)γ, with the same scaling in both histories.
+
                 mul!(proposed_y, view(mapped_deltas, :, 1:count), view(coefficients, 1:count), -1.0, 1.0)
                 accelerated = true
             else
@@ -102,7 +102,7 @@ function anderson_solve(sys, stop; depth::Int=5, maxiter::Int=5000)
 
         proposed_norm = true_residual!(proposed_residual, sys, proposed_y)
         if accelerated && (!isfinite(proposed_norm) || (proposed_norm >= residual_norm && proposed_norm > stop))
-            # A plain fixed-point step contracts the residual for the benchmark system.
+
             count = 0
             column = 1
             @. proposed_y = y + residual

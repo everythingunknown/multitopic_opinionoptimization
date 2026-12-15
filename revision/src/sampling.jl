@@ -6,10 +6,6 @@ using SparseArrays
 
 export forest_weights, walk_weights, check_sampling
 
-# The released implementations are ForestSampling and RandomWalk in
-# https://github.com/everythingunknown/multitopic_opinionoptimization/blob/main/multi_optimization.jl.
-# This implementation uses the manuscript's transition law and samples the
-# network edge and topic edge independently, without materializing their product.
 struct RowSampler
     offsets::Vector{Int}
     destinations::Vector{Int}
@@ -40,7 +36,6 @@ function prepare_rows(outgoing::SparseMatrixCSC{Float64,Int})
         return RowSampler(offsets, destinations, masses, Float64[], Int[])
     end
 
-    # Walker alias tables, one table per outgoing row. Scratch is reused.
     accept = ones(length(weights))
     aliases = Vector{Int}(undef, length(weights))
     scaled = Vector{Float64}(undef, maxwidth)
@@ -100,7 +95,6 @@ function prepare_sampling(A::AbstractMatrix{<:Real}, C::AbstractMatrix{<:Real}, 
     1 <= p <= k && 1 <= q <= k || throw(ArgumentError("p and q must be valid topic indices"))
     samples > 0 || throw(ArgumentError("samples must be positive"))
 
-    # Store outgoing rows as columns for contiguous, indexed weighted draws.
     adjacency = A isa SparseMatrixCSC{Float64,Int} ? A : SparseMatrixCSC{Float64,Int}(A)
     network = dropzeros!(sparse(transpose(adjacency)))
     all(w -> isfinite(w) && w >= 0, nonzeros(network)) ||
@@ -140,8 +134,7 @@ function walk_batch!(counts, sys, p, q, samples, rng)
 end
 
 @inline function forest_root!(roots, successors, start, sys, rng)
-    # State 2*((topic-1)*n + vertex-1)+1 is on the positive layer.
-    # The next even state is its negative-layer copy.
+
     current = start
     @inbounds while iszero(roots[current])
         topic_index, vertex_index = divrem((current - 1) >>> 1, sys.n)
@@ -158,7 +151,6 @@ end
         current = next
     end
 
-    # Latest successors implicitly erase loops, as in Wilson's algorithm.
     @inbounds root = roots[current]
     current = start
     @inbounds while iszero(roots[current])
@@ -177,8 +169,7 @@ function forest_batch!(counts, sys, p, q, samples, rng, ::Type{Index}) where {In
 
     for _ in 1:samples
         fill!(roots, 0)
-        # Wilson may start with the needed states. Later starts only attach
-        # new paths, so the positive p-block roots already have their final law.
+
         @inbounds for vertex in 1:sys.n
             if sys.absorption[vertex] == 1
                 if p == q
@@ -202,7 +193,7 @@ function sample_batches(sample!, sys, p, q, samples, seed, ::Type{Count}, extra.
     partial_counts = [zeros(Count, sys.n) for _ in 1:workers]
     base, remainder = divrem(samples, workers)
     Threads.@threads for worker in 1:workers
-        # Streams belong to the work chunks, not to mutable thread IDs.
+
         rng = Xoshiro(seed + worker - 1)
         sample!(partial_counts[worker], sys, p, q, base + (worker <= remainder), rng, extra...)
     end
@@ -216,7 +207,6 @@ function sample_batches(sample!, sys, p, q, samples, seed, ::Type{Count}, extra.
     return weights
 end
 
-"""Estimate topic-q weights using independent signed walks started uniformly on topic p."""
 function walk_weights(A, C, p::Integer, q::Integer, samples::Integer, seed::Integer)
     sys = prepare_sampling(A, C, p, q, samples)
     count_type = samples <= typemax(Int32) ? Int32 : Int
@@ -225,7 +215,6 @@ function walk_weights(A, C, p::Integer, q::Integer, samples::Integer, seed::Inte
     return weights
 end
 
-"""Estimate topic-q weights using Wilson random rooted forests on the virtual Gremban graph."""
 function forest_weights(A, C, p::Integer, q::Integer, samples::Integer, seed::Integer)
     sys = prepare_sampling(A, C, p, q, samples)
     states = Base.checked_mul(2, Base.checked_mul(sys.n, sys.k))
@@ -236,7 +225,7 @@ function forest_weights(A, C, p::Integer, q::Integer, samples::Integer, seed::In
 end
 
 function check_sampling()
-    # Unequal edge weights, a dangling vertex, and competing signs in C.
+
     A = sparse([1, 1, 2, 3], [2, 3, 3, 1], [0.2, 0.8, 0.9, 0.3], 4, 4)
     C = [0.3 -0.5 0.2; 0.1 0.4 -0.5; -0.4 0.2 0.4]
     n, k = size(A, 1), size(C, 1)
@@ -258,4 +247,4 @@ function check_sampling()
     return true
 end
 
-end # module PaperSampling
+end

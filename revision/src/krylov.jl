@@ -47,7 +47,6 @@ function gmres_solve(sys, stop::Real; restart::Integer=30, maxiter::Integer=5000
             iterations += 1
             unprojected_norm = norm(work)
 
-            # Two passes of modified Gram–Schmidt guard against lost orthogonality.
             fill!(@view(hessenberg[1:column, column]), 0.0)
             for pass in 1:2, row in 1:column
                 direction = @view basis[:, row]
@@ -80,7 +79,6 @@ function gmres_solve(sys, stop::Real; restart::Integer=30, maxiter::Integer=5000
             projected_rhs[column + 1] = -sine[column] * projected_rhs[column]
             projected_rhs[column] *= cosine[column]
 
-            # The projected 2-norm screens candidates. Only the true 1-norm certifies a stop.
             if abs(projected_rhs[column + 1]) <= stop || exhausted || column == steps
                 gmres_candidate!(candidate, y, basis, hessenberg, projected_rhs, coefficients, column)
                 measured = true_residual!(residual, sys, candidate)
@@ -163,7 +161,7 @@ function bicgstab_solve(sys, stop::Real; maxiter::Integer=5000)
         denominator = dot(intermediate_product, intermediate_product)
         omega = dot(intermediate_product, intermediate) / denominator
         if !usable_dot(denominator) || !usable_dot(omega)
-            # Retain the completed BiCG step and restart from its verified residual.
+
             axpy!(alpha, direction, y)
             measured = refresh_bicgstab!(residual, shadow, sys, y)
             measured <= stop && return (; y, iterations, status=:converged)
@@ -180,7 +178,6 @@ function bicgstab_solve(sys, stop::Real; maxiter::Integer=5000)
             measured <= stop && return (; y, iterations, status=:converged)
             isfinite(measured) || return (; y, iterations, status=:breakdown)
 
-            # If rounding has decoupled the recursive residual, start a new BiCGSTAB cycle.
             gap = 0.0
             @inbounds for i in eachindex(residual)
                 gap += abs(residual[i] - intermediate[i])

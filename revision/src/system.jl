@@ -1,11 +1,33 @@
-using LinearAlgebra
-using SparseArrays
+using LinearAlgebra, SparseArrays
 
-# Reuse the input checks and degree convention from the paired Jacobi benchmark.
-include("solvers.jl")
+function prepare_inputs(A::AbstractMatrix{<:Real}, C::AbstractMatrix{<:Real}, p::Integer)
+    n = size(A, 1)
+    k = size(C, 1)
+    n > 0 && size(A, 2) == n || throw(ArgumentError("A must be nonempty and square"))
+    k > 0 && size(C, 2) == k || throw(ArgumentError("C must be nonempty and square"))
+    1 <= p <= k || throw(ArgumentError("p must identify a column of C"))
+
+    adjacency = SparseMatrixCSC{Float64,Int}(A)
+    dropzeros!(adjacency)
+    all(weight -> 0 <= weight <= 1, nonzeros(adjacency)) ||
+        throw(ArgumentError("A must have finite weights in [0, 1]"))
+    all(iszero, diag(adjacency)) || throw(ArgumentError("A must have zero diagonal"))
+
+    topics = if C isa SparseMatrixCSC
+        dropzeros!(SparseMatrixCSC{Float64,Int}(C))
+    else
+        Matrix{Float64}(C)
+    end
+    row_masses = vec(sum(abs, topics; dims=2))
+    all(mass -> isapprox(mass, 1.0; atol=1e-12, rtol=0.0), row_masses) ||
+        throw(ArgumentError("each row of C must have absolute sum 1"))
+
+    inverse_denominator = inv.(1 .+ vec(sum(adjacency; dims=2)))
+    return adjacency, topics, inverse_denominator, n, k
+end
 
 mutable struct ScaledSystem
-    network::SparseMatrixCSC{Float64,Int} # A' * (I + D_A)^(-1)
+    network::SparseMatrixCSC{Float64,Int}
     topics::Matrix{Float64}
     inverse_denominator::Vector{Float64}
     rhs::Vector{Float64}
@@ -23,7 +45,6 @@ function ScaledSystem(A, C, p)
     return ScaledSystem(network, Matrix(topics), inverse_denominator, rhs, zeros(n, k), n, k, 0)
 end
 
-# Output and input must be distinct. Vectors are stored topic-major.
 function multiply_M!(out, sys::ScaledSystem, y)
     mul!(sys.network_product, sys.network, reshape(y, sys.n, sys.k))
     mul!(reshape(out, sys.n, sys.k), sys.network_product, sys.topics)
