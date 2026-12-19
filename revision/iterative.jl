@@ -18,10 +18,16 @@ function process(label,sweep)
     for k in (sweep ? TOPICS : (2,))
         raw=sweep ? randn(Xoshiro(C_SEED),10,10)[1:k,1:k] : nothing
         C=sweep ? random_topics()[k] : topic_matrix()
-        GC.gc()
-        started=time_ns()
-        sol=spectral(A,C,opinions,raw)
-        dt=(time_ns()-started)/1e9
+        times=Float64[]
+        sol=nothing
+        for rep in 1:3
+            sol=nothing
+            GC.gc()
+            started=time_ns()
+            sol=spectral(A,C,opinions,raw)
+            push!(times,(time_ns()-started)/1e9)
+        end
+        dt=median(times)
         a=sol.a
         @assert sum(abs,a.amounts;init=Int64(0))==BUDGET_UNITS-a.remaining
         exact_emit(label,k,"Iterative",dt,sol.status,sol.it,sol.check.measured,sol.check.bound,

@@ -54,6 +54,27 @@ function collect_mode!(W,col,b)
         @views W[:,col+1].=imag.(b.w)
     end
 end
+function one_mode!(j,cols,blocks,W,network,threshold)
+    b=blocks[j]
+    stepmode!(b,network,threshold)
+    collect_mode!(W,cols[j],b)
+    nothing
+end
+function parallel_modes!(cols,blocks,W,network,threshold)
+    last=length(blocks)
+    if last==1 || Threads.nthreads()==1
+        for j in eachindex(blocks)
+            one_mode!(j,cols,blocks,W,network,threshold)
+        end
+    else
+        @sync begin
+            for j=1:last-1
+                Threads.@spawn one_mode!(j,cols,blocks,W,network,threshold)
+            end
+            one_mode!(last,cols,blocks,W,network,threshold)
+        end
+    end
+end
 function spectral(A,C,opinions,raw=nothing)
     sys=ScaledSystem(A,C,1)
     n,k=sys.n,sys.k
@@ -86,10 +107,7 @@ function spectral(A,C,opinions,raw=nothing)
     Y=zeros(n,k)
     W=zeros(n,k)
     for it=1:MAXITER
-        for (c1,b) in zip(cols,blocks)
-            stepmode!(b,sys.network,threshold)
-            collect_mode!(W,c1,b)
-        end
+        parallel_modes!(cols,blocks,W,sys.network,threshold)
         mul!(Y,W,coeff)
         check=isnothing(raw) ? table1_original_residual!(verifier,vec(Y)) : sweep_original_residual!(verifier,vec(Y))
         @assert isfinite(check.bound)
